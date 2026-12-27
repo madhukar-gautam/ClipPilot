@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClipPilot | Local video studio</title>
+<style>
+:root{color-scheme:dark;--bg:#10141e;--panel:#1b2332;--line:#344154;--text:#f5f8fb;--muted:#aebccf;--mint:#75efc7}*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px system-ui;color:var(--text)}header{padding:26px max(5vw,24px);display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}.brand{font-size:24px;font-weight:800;letter-spacing:-1px}.brand b{color:var(--mint)}.badge{color:var(--mint);font-size:12px;border:1px solid #3a6e60;padding:7px 12px;border-radius:20px}main{max-width:1120px;margin:auto;padding:38px 24px 60px}h1{font-size:clamp(32px,5vw,54px);letter-spacing:-2px;margin:0 0 12px;line-height:1.08}h2{font-size:20px;margin:0 0 18px}.sub{color:var(--muted);line-height:1.6;margin-bottom:28px;max-width:660px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}.step{color:var(--mint);font-size:12px;font-weight:700;letter-spacing:.12em;margin:0 0 10px}.field{margin-bottom:18px}label{display:block;font-weight:650;margin-bottom:7px}input,select{width:100%;font:inherit;background:#101925;border:1px solid #445268;border-radius:9px;padding:11px;color:var(--text)}input[type=checkbox]{width:auto;accent-color:var(--mint)}input[type=file]{padding:12px;font-size:13px}small{display:block;color:var(--muted);line-height:1.5;margin-top:5px}.row{display:flex;gap:12px}.row>*{flex:1}button{font:inherit;font-weight:750;cursor:pointer;padding:13px 18px;border:0;border-radius:11px;background:var(--mint);color:#10231e}button:disabled{opacity:.5;cursor:wait}.secondary{background:#283548;color:#fff}.actions{display:flex;gap:9px;flex-wrap:wrap}pre{white-space:pre-wrap;word-break:break-word;background:#101925;padding:14px;border-radius:10px;color:#b4c8d6;max-height:230px;min-height:60px;overflow:auto;font:13px/1.5 ui-monospace,monospace}.results{margin-top:24px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.card{padding:14px;background:#172131;border-radius:14px;border:1px solid var(--line)}video{width:100%;max-height:400px;background:#000;border-radius:9px}a{color:var(--mint);font-weight:650}p{line-height:1.5}#status{min-height:28px;color:var(--mint)}.error{color:#ffb6ad!important}footer{color:var(--muted);font-size:12px;margin-top:26px}@media(max-width:760px){.grid,.cards{grid-template-columns:1fr}h1{font-size:36px}header{padding:20px}.panel{padding:17px}} 
+</style>
+<header><div class="brand">Clip<b>Pilot</b></div><span class="badge">LOCAL STUDIO · v__VERSION__</span></header>
+<main><div class="step">LONG VIDEO → SHORT FORM</div><h1>Find the moments.<br>Make the shorts.</h1><p class="sub">Turn spoken videos, street performances and silent footage into suggested vertical clips. The app runs on this computer. Review the selections before publishing.</p>
+<div class="grid"><section class="panel"><div class="step">01 / SOURCE</div><h2>Choose your footage</h2><div class="field"><label for="video">Video file</label><input id="video" type="file" accept="video/*,.mkv,.mov,.mp4,.webm,.avi"><small>Use footage you have permission to process. Up to 2 GB.</small></div>
+<div class="field"><label for="mode">Highlight mode</label><select id="mode"><option value="speech">Speech / Podcast (captions)</option><option value="visual">Music / Visual (no captions)</option></select><small id="modehelp">Select moments using spoken words and sentence boundaries.</small></div>
+<div id="speechOptions"><div class="field"><label for="srt">Timed captions (optional)</label><input id="srt" type="file" accept=".srt"><small>Existing SRT captions are faster and work offline.</small></div>
+<label><input id="transcribe" type="checkbox" checked> Generate captions if no SRT is selected</label><small>Requires the optional speech model; first run downloads model files, then recognition runs locally.</small></div><div class="actions" style="margin-top:18px"><button class="secondary" id="demo">Try supplied speech demo</button></div></section>
+<section class="panel"><div class="step">02 / EXPORT</div><h2>Choose your format</h2><div class="row"><div class="field"><label for="target">Approx. seconds</label><input id="target" type="number" min="5" max="120" value="30"></div><div class="field"><label for="count">Maximum clips</label><input id="count" type="number" min="1" max="20" value="3"></div></div><div class="field"><label for="quality">Portrait resolution</label><select id="quality"><option value="720p">720 × 1280 (faster)</option><option value="1080p">1080 × 1920</option></select><small>Vertical output for short-form platforms.</small></div><div class="field"><label for="framing">Framing</label><select id="framing"><option value="full">Full scene · blurred background</option><option value="close-center">Closer view · center</option><option value="close-left">Closer view · left</option><option value="close-right">Closer view · right</option></select><small>Closer framing trims wide footage; full scene is safest for multiple people. No face tracking.</small></div><button id="start">Generate clips →</button><p id="status" role="status">Ready to create</p><pre id="logs" aria-label="Export progress"></pre></section></div>
+<section class="panel results" id="results" hidden><div class="step">03 / REVIEW</div><h2>Your suggested clips</h2><p class="sub">Preview each clip and check audio, timing, captions (when provided) and framing before publishing.</p><div class="cards" id="cards"></div><p><a id="review">Download source timestamps (JSON)</a></p></section>
+<footer>Local processing · No external video uploads · Transcript-based or visual/audio activity ranking, not a guarantee of virality. For local personal or commercial video processing only where you hold the necessary rights.</footer></main>
+<script>
+const $=id=>document.getElementById(id);const token="__TOKEN__";
+let busy=false,current=null;
+async function request(path,body=null,method='POST'){
+ const opts={method,headers:{'X-ClipPilot-Token':token}};
+ if(body!==null){opts.body=body;}
+ const r=await fetch(path,opts);const j=await r.json();
+ if(!r.ok)throw new Error(j.error||'Request failed');return j;
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function say(t,error=false){$('status').textContent=t;$('status').className=error?'error':'';}
+function disable(x){busy=x;['start','demo','video','srt','target','count','quality','transcribe','mode','framing'].forEach(id=>$(id).disabled=x);}
+function updateMode(){
+ const visual=$('mode').value==='visual';
+ $('speechOptions').hidden=visual;
+ $('modehelp').textContent=visual?'Select visual activity and audio-energy highlights. No Whisper model or SRT needed. Original sound is retained.':'Select moments using spoken words and sentence boundaries.';
+}
+function render(clips,base){
+ const cards=$('cards');cards.replaceChildren();
+ clips.forEach((c,i)=>{
+  const el=document.createElement('article');el.className='card';
+  const v=document.createElement('video');v.src=base+'/'+c.file;v.controls=true;v.preload='metadata';el.append(v);
+  const h=document.createElement('h3');h.textContent='Clip '+(i+1)+' · '+(c.end-c.start).toFixed(1)+' sec';el.append(h);
+  const t=document.createElement('p');t.textContent=c.opening;el.append(t);
+  const src=document.createElement('small');src.textContent='Source: '+c.start.toFixed(1)+'–'+c.end.toFixed(1)+'s';el.append(src);
+  const link=document.createElement('a');link.textContent='Download MP4';link.href=base+'/'+c.file+'?download=1';link.download=c.file;el.append(link);
+  if(c.captions!==false){const s=document.createElement('a');s.textContent=' · SRT';s.href=base+'/'+c.file.replace('.mp4','.srt');el.append(s);}
+  cards.append(el);
+ });
+ $('review').href=base+'/review.json';$('results').hidden=false;
+}
+async function start(demo){
+ if(busy)return;
+ let created=false,started=false,base='';
+ try{
+ const target=demo?14:Number($('target').value),count=demo?3:Number($('count').value),mode=demo?'speech':$('mode').value;
+ if(!demo && !$('video').files[0])throw new Error('Choose a video first.');
+ if(!demo && mode==='speech' && !$('srt').files[0] && !$('transcribe').checked)throw new Error('Provide captions or use speech recognition.');
+ if(!Number.isInteger(target)||target<5||target>120||!Number.isInteger(count)||count<1||count>20)throw new Error('Check clip length or count.');
+ disable(true);$('results').hidden=true;$('logs').textContent='';say('Preparing job…');
+ current=(await request('/api/jobs')).id;base='/api/jobs/'+current;created=true;
+ if(!demo){
+ say('Copying video locally…');await request(base+'/video',$('video').files[0]);
+ if(mode==='speech' && $('srt').files[0])await request(base+'/srt',$('srt').files[0]);
+ }
+ await request(base+'/start',JSON.stringify({demo,target,count,mode,framing:$('framing').value,quality:$('quality').value,transcribe:$('transcribe').checked}));started=true;say('Processing locally…');
+ while(true){
+ const st=await request(base,null,'GET');$('logs').textContent=st.logs.join('\n');
+ if(st.state==='complete'){say(st.clips.length+' clips ready for review.');render(st.clips,base);break;}
+ if(st.state==='error')throw new Error(st.error||'Export failed.');
+ await sleep(800);
+ }
+ }catch(e){say(e.message,true);if(created&&!started){try{await request(base+'/cancel');}catch(_){}}}
+ finally{disable(false);}
+}
+$('start').onclick=()=>start(false);$('demo').onclick=()=>start(true);$('mode').onchange=updateMode;updateMode();
+</script></html>

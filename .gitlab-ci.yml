@@ -1,0 +1,11 @@
+# Optional GitLab CI pipeline. Runs the lightweight test suite, not model downloads.
+image: python:3.12-slim
+stages:
+  - test
+unit-tests:
+  stage: test
+  before_script:
+    - python -m pip install --disable-pip-version-check -r requirements-dev.txt
+  script:
+    - python -m compileall -q app.py clip.py desktop.py visual.py tests
+    - python -m unittest discover -s tests -v

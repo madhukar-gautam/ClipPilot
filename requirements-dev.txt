@@ -1,0 +1,3 @@
+# Unit tests mock the Whisper recognizer; no model download is needed.
+-r requirements.txt
+numpy>=1.26,<3

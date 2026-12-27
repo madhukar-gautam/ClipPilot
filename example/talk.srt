@@ -1,0 +1,59 @@
+1
+00:00:00,000 --> 00:00:02,395
+Why is your Kafka dashboard turning red?
+
+2
+00:00:02,645 --> 00:00:07,735
+The backlog grows when messages arrive faster than consumers can process them.
+
+3
+00:00:07,985 --> 00:00:11,405
+Check the incoming rate and the processing rate over the same minute.
+
+4
+00:00:11,655 --> 00:00:13,820
+How do you spot a hot partition?
+
+5
+00:00:14,070 --> 00:00:19,305
+Compare lag across individual partitions instead of watching only the group total.
+
+6
+00:00:19,555 --> 00:00:23,935
+One busy key can leave a single worker overloaded while the others sit idle.
+
+7
+00:00:24,185 --> 00:00:26,440
+What if the broker looks healthy?
+
+8
+00:00:26,690 --> 00:00:30,095
+Trace a single message from the consumer to the database.
+
+9
+00:00:30,345 --> 00:00:34,570
+Time spent waiting for a connection can slow every record in a batch.
+
+10
+00:00:34,820 --> 00:00:37,625
+Never assume a timeout means a payment failed.
+
+11
+00:00:37,875 --> 00:00:41,980
+The bank may have completed the transfer before the response was lost.
+
+12
+00:00:42,230 --> 00:00:47,095
+Use a stable request identifier so a retry cannot create a second payment.
+
+13
+00:00:47,345 --> 00:00:49,945
+How long will it take to clear the backlog?
+
+14
+00:00:50,195 --> 00:00:54,665
+Subtract the incoming rate from the processing rate to find the spare capacity.
+
+15
+00:00:54,915 --> 00:00:59,860
+Divide the remaining messages by that capacity to estimate the recovery time.

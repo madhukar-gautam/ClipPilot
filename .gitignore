@@ -1,0 +1,67 @@
+# Python environments, caches and package builds
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# IDE and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+
+# Local credentials and configuration (never commit secrets)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+secrets.json
+
+# Local AI model and download caches
+model-cache/
+models/
+.huggingface/
+.cache/
+
+# Generated jobs, temporary uploads, exports and debug data
+exports/
+shorts-*/
+.input-*/
+qa-generated/
+qa-output/
+logs/
+*.log
+review.json
+*.part
+
+# User media and archives (only the original synthetic demo/fixtures are tracked)
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.webm
+*.m4v
+*.mp3
+*.m4a
+*.wav
+*.flac
+*.aac
+*.srt
+*.zip
+*.7z
+*.tar.gz
+!example/talk.mp4
+!example/talk.srt
+!tests/fixtures/fixture.srt

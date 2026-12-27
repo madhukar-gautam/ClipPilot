@@ -1,0 +1,155 @@
+1
+00:00:00,000 --> 00:00:04,620
+Hello everyone, welcome back. Thanks for joining this practice recording.
+
+2
+00:00:04,920 --> 00:00:08,505
+Before we begin, let me check the microphone and the picture.
+
+3
+00:00:08,805 --> 00:00:13,145
+Can you see my screen? I will wait while we switch to the next slide.
+
+4
+00:00:13,445 --> 00:00:17,990
+Testing the mic. I hope the volume is good. Let me check my notes.
+
+5
+00:00:18,290 --> 00:00:22,285
+Welcome back, this is just a recording check and some housekeeping.
+
+6
+00:00:26,085 --> 00:00:31,712
+We have several sections in this session. The first section is going to be fairly general.
+
+7
+00:00:32,012 --> 00:00:37,332
+The notebook on my desk has a green cover. There are a few pages with dates written on them.
+
+8
+00:00:37,632 --> 00:00:42,235
+I printed a blank sheet of paper this morning and placed it next to the notebook.
+
+9
+00:00:42,535 --> 00:00:46,452
+There is a window behind the chair and a plant standing in the corner of the room.
+
+10
+00:00:46,752 --> 00:00:51,773
+The subject of today's session is a few practical habits for ordinary projects.
+
+11
+00:00:55,573 --> 00:00:59,228
+How can you finish a project when every task seems urgent?
+
+12
+00:00:59,528 --> 00:01:06,318
+Put a limit of three active tasks on your board. Finish one before pulling another, even when a new idea arrives.
+
+13
+00:01:06,618 --> 00:01:13,283
+For example, if a report and a presentation are open, finish the report before starting a fourth document.
+
+14
+00:01:13,583 --> 00:01:19,013
+The limit reduces switching between tasks and gives you a clearer picture of what is actually done.
+
+15
+00:01:22,813 --> 00:01:28,758
+We are now in the second part of the recording. The next few pages contain general observations.
+
+16
+00:01:29,058 --> 00:01:34,282
+The board has several columns. The columns are arranged from left to right across the page.
+
+17
+00:01:34,582 --> 00:01:40,772
+The markers are blue, green, orange and purple. Some of them have thicker tips than the others.
+
+18
+00:01:41,072 --> 00:01:45,586
+The room is quiet. A clock is mounted on the wall and the desk is near the door.
+
+19
+00:01:45,886 --> 00:01:50,250
+I will turn over this sheet. There is another sheet of paper below it.
+
+20
+00:01:54,050 --> 00:01:58,390
+Welcome back! What is the secret? Stop everything! Never miss this tip!
+
+21
+00:01:58,690 --> 00:02:02,890
+Before we begin, the sponsor wants me to ask you to like and subscribe.
+
+22
+00:02:03,190 --> 00:02:08,125
+Can you hear me? Thanks for watching. We will be right back after this pause.
+
+23
+00:02:08,426 --> 00:02:12,880
+Let me check the microphone and the screen. Moving on to housekeeping now.
+
+24
+00:02:16,680 --> 00:02:19,814
+Why does checking your work once at the end often fail?
+
+25
+00:02:20,114 --> 00:02:26,823
+Instead, use a tiny example before doing a long calculation. Pick inputs whose answer you already know.
+
+26
+00:02:27,123 --> 00:02:34,568
+For example, divide twenty four by three. If your tool cannot return eight, do not trust it on a thousand rows.
+
+27
+00:02:34,868 --> 00:02:38,903
+A small test saves time because a failure is cheap to understand.
+
+28
+00:02:42,703 --> 00:02:47,578
+The next page is an empty table. There are two blank rows and an empty title.
+
+29
+00:02:47,878 --> 00:02:52,013
+The pen is beside the notebook. The cap is attached to the end of the pen.
+
+30
+00:02:52,313 --> 00:02:56,808
+We will walk through this practice sheet in a moment. It is only an illustration.
+
+31
+00:02:57,108 --> 00:03:01,823
+The lines are light gray and the heading is dark blue. The text uses a large font.
+
+32
+00:03:02,123 --> 00:03:05,493
+There is still some space left at the bottom of the page.
+
+33
+00:03:09,293 --> 00:03:13,065
+Here is the key to making handoffs easier for somebody else.
+
+34
+00:03:13,365 --> 00:03:19,177
+Write down the expected result, the first action, and how to tell that the action worked.
+
+35
+00:03:19,477 --> 00:03:26,569
+For example, tell a colleague to import the sample file, press run, and expect three output files.
+
+36
+00:03:26,869 --> 00:03:32,398
+The next person can resume without a meeting, and you can measure success instead of guessing.
+
+37
+00:03:36,198 --> 00:03:40,828
+Thanks for watching this practice session. We have arrived at the final page.
+
+38
+00:03:41,128 --> 00:03:44,893
+Before we close, let me check that the recording is still running.
+
+39
+00:03:45,193 --> 00:03:49,773
+Like and subscribe if you are watching the practice channel. Goodbye everyone.
