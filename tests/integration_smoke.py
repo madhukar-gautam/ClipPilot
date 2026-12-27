@@ -48,7 +48,7 @@ def main():
 
         try:
             html = fetch("/")[0].decode("utf-8")
-            assert "Music / Visual" in html and "v0.3.0" in html
+            assert "Music / Visual" in html and "v0.4.0-dev" in html
             token = re.search(r'const token="([^"]+)"', html).group(1)
             try:
                 api("/api/jobs", b"")
@@ -57,14 +57,14 @@ def main():
             else:
                 raise AssertionError("Missing token accepted")
 
-            def process(mode, count, quality, source=None, demo=False, framing="full"):
+            def process(mode, count, quality, source=None, demo=False, framing="full", polish=False):
                 jid = api("/api/jobs", b"", token)["id"]
                 path = "/api/jobs/" + jid
                 if source:
                     api(path + "/video", source.read_bytes(), token)
                 start = dict(demo=demo, target=14 if demo else 30,
                              count=count, mode=mode, quality=quality,
-                             framing=framing, transcribe=False)
+                             framing=framing, transcribe=False, caption_style="highlight" if polish else "classic", normalize=polish)
                 resp = api(path + "/start", json.dumps(start).encode(), token)
                 assert resp["ok"]
                 for _ in range(180):
@@ -83,6 +83,9 @@ def main():
                     assert clip["mode"] == mode
                     assert clip["captions"] == (mode == "speech")
                     assert clip["audio"] == has_audio
+                    assert clip["normalized"] == (polish and has_audio)
+                    if polish and mode=="speech":
+                        assert clip["caption_style"]=="highlight" and isinstance(clip["score"],float)
                     name = clip["file"]
                     video, status = fetch(path + "/" + name)
                     assert status == 200
@@ -112,7 +115,7 @@ def main():
                 assert manifest == state["clips"]
                 print(f"PASS: {mode}, {count} clips, {quality}, audio={has_audio}")
 
-            process("speech", 3, "720p", demo=True)
+            process("speech", 3, "720p", demo=True, polish=True)
             process("visual", 2, "720p", source=silent)
             process("visual", 2, "720p", source=ROOT / "example/talk.mp4",
                     framing="close-right")

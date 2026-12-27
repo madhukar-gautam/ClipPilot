@@ -13,6 +13,10 @@ those dependencies directly from the upstream sources.
 - faster-whisper (MIT): https://github.com/SYSTRAN/faster-whisper/blob/master/LICENSE
 - Whisper base converted model (MIT as stated in the model card):
   https://huggingface.co/Systran/faster-whisper-base
+- Optional OpenCV face detection: https://opencv.org/license/
+- Optional sentence-transformers: https://github.com/huggingface/sentence-transformers
+- Optional multilingual model card: https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+- Optional model runtime (PyTorch): https://github.com/pytorch/pytorch/blob/main/LICENSE
 - Supporting dependencies are transitive and are also installed by users, not
   bundled with this package.
 

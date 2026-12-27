@@ -1,0 +1,4 @@
+-r requirements-ai.txt
+# Optional CPU face detection and multilingual sentence embeddings.
+opencv-python-headless>=4.10,<5
+sentence-transformers>=3,<6

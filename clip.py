@@ -8,10 +8,11 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-VERSION = "0.3.0"
+VERSION = "0.4.0-dev"
+from polish import CAPTION_STYLES, RANKERS, PRESETS, ass_captions, face_path, smart_crop, semantic_weights
 RANKING = "Transcript relevance and sentence-boundary heuristics"
 MODES = {"720p": (720, 1280), "1080p": (1080, 1920)}
-FRAMINGS = {"full", "close-center", "close-left", "close-right"}
+FRAMINGS = {"full", "close-center", "close-left", "close-right", "smart"}
 
 
 def run(*args, cwd=None):
@@ -67,7 +68,7 @@ def captions(rows, start, end):
     return "\n".join(items)
 
 
-def transcribe_video(video, model="base", language=None, log=print):
+def transcribe_video(video, model="base", language=None, log=print, word_output=None):
     try:
         from faster_whisper import WhisperModel
     except ImportError as exc:
@@ -95,7 +96,7 @@ def transcribe_video(video, model="base", language=None, log=print):
             segments, info = recognizer.transcribe(samples, language=language,
                 vad_filter=use_vad, word_timestamps=True, beam_size=5,
                 condition_on_previous_text=False)
-            rows, words = [], []
+            rows, words, timed = [], [], []
             def flush():
                 if words:
                     line = clean("".join(w.word for w in words))
@@ -110,6 +111,7 @@ def transcribe_video(video, model="base", language=None, log=print):
                         if words and w.start-words[-1].end > 1.2:
                             flush()
                         words.append(w)
+                        timed.append((w.start,w.end,w.word))
                         if re.search(r"[.!?][\"']?$", w.word.strip()) or len(words) >= 32:
                             flush()
                 else:
@@ -117,9 +119,9 @@ def transcribe_video(video, model="base", language=None, log=print):
                     if seg.end > seg.start and clean(seg.text):
                         rows.append((seg.start, seg.end, clean(seg.text)))
             flush()
-            return rows, info
+            return rows, info, timed
 
-        rows, info = recognize(audio, True)
+        rows, info, timed = recognize(audio, True)
         if not rows:
             log("No speech cues after voice filtering. Retrying with voice filtering disabled.")
             # Recover quiet speech if practical; the original audio is unchanged.
@@ -127,12 +129,13 @@ def transcribe_video(video, model="base", language=None, log=print):
                 gain = min(20.0, .6/peak)
                 audio = np.clip(audio*gain, -1.0, 1.0)
                 log(f"Quiet audio: applying {gain:.1f}× gain to recognition only.")
-            rows, info = recognize(audio, False)
+            rows, info, timed = recognize(audio, False)
             if rows:
                 log("Fallback produced captions. Carefully review accuracy, particularly if music or noise is present.")
         if not rows:
             raise ValueError("No spoken captions were recognized after two attempts. If the video contains only music or visuals, automatic speech clipping cannot select moments. Choose Music / Visual mode for performances, or try a clear spoken video or matching SRT.")
         log(f"Transcription completed: {len(rows)} cues, detected language {info.language}.")
+        if word_output is not None: word_output.extend(timed)
         return rows
     except ValueError:
         raise
@@ -164,9 +167,17 @@ def relevance_weights(rows):
     return weights
 
 
-def select(rows, duration, target, count):
+def select(rows, duration, target, count, ranker="standard", details=None, log=print):
     """Rank nonoverlapping, approximately target-length sequences of caption cues."""
     weights = relevance_weights(rows)
+    ranking = RANKING
+    if ranker == "semantic":
+        try:
+            log("Loading optional local multilingual semantic model (first run may download files).")
+            weights = semantic_weights(rows)
+            ranking = "Local sentence embeddings + hook, context and boundary heuristics"
+        except Exception as exc:
+            log(f"Semantic model unavailable ({type(exc).__name__}); using standard transcript ranking.")
     candidates = []
     for i, (start, _, first) in enumerate(rows):
         if i and not is_end(rows[i-1][2]) and start - rows[i-1][1] < 1.5:
@@ -215,14 +226,20 @@ def select(rows, duration, target, count):
             continue
         if all(a >= y or b <= x for x,y,_ in chosen):
             chosen.append((a,b,title))
+            if details is not None:
+                details[(a,b)] = {"score": round(score, 2), "score_type": "ranking points (not a virality probability)", "reason": "Hook and topic relevance, complete boundaries, information density and pacing"}
             if len(chosen) >= count:
                 break
-    return chosen, RANKING
+    return chosen, ranking
 
 
 def build(video, out, srt=None, target=30, count=3, transcribe=False, log=print,
-          quality="720p", model="base", language=None, mode="speech", framing="full"):
+          quality="720p", model="base", language=None, mode="speech", framing="full", ranker="standard", caption_style="classic", normalize=False, preset="custom"):
     video, out = Path(video).resolve(), Path(out).resolve()
+    if preset not in PRESETS or caption_style not in CAPTION_STYLES or ranker not in RANKERS:
+        raise ValueError("Choose a supported preset, caption style and ranking method.")
+    if preset != "custom":
+        quality = "1080p"
     if not 5 <= target <= 120 or not 1 <= count <= 20:
         raise ValueError("Use 5–120 seconds and 1–20 clips.")
     if quality not in MODES:
@@ -253,7 +270,7 @@ def build(video, out, srt=None, target=30, count=3, transcribe=False, log=print,
     duration = min(length(vs), length(audio)) if mode=="speech" else length(vs)
     if not math.isfinite(duration) or duration <= 0:
         raise ValueError("Cannot determine playable video duration.")
-    rows = []
+    rows, timed, details = [], [], {}
     if mode=="visual":
         from visual import select_visual
         chosen, ranking = select_visual(video,duration,target,count,audio is not None,log)
@@ -261,14 +278,14 @@ def build(video, out, srt=None, target=30, count=3, transcribe=False, log=print,
         if srt:
             rows = read_srt(srt)
         elif transcribe:
-            rows = transcribe_video(video, model, language, log)
+            rows = transcribe_video(video, model, language, log, word_output=timed)
         else:
             raise ValueError("Select an SRT file or enable automatic transcription, or choose Music / Visual mode.")
         rows = sorted((max(0,a),min(b,duration),line) for a,b,line in rows
                       if 0 <= a < duration and b > a and line)
         if not rows:
             raise ValueError("No captions overlap the playable audio and video. Try Music / Visual mode.")
-        chosen, ranking = select(rows,duration,target,count)
+        chosen, ranking = select(rows,duration,target,count,ranker,details,log)
     if not chosen:
         raise ValueError("No complete candidate clips at this duration. Try a shorter target or Music / Visual mode.")
     out.mkdir(exist_ok=True,parents=True)
@@ -285,22 +302,35 @@ def build(video, out, srt=None, target=30, count=3, transcribe=False, log=print,
         if has_captions:
             (folder/(name+".srt")).write_text(captions(rows,a,b),encoding="utf-8")
         crop = ""
-        if framing!="full":
+        actual_framing=framing
+        if framing=="smart":
+            crop=smart_crop(face_path(video,a,b,log))
+            if not crop: actual_framing="full"
+        elif framing!="full":
             factor={"close-left":0, "close-center":.5, "close-right":1}[framing]
             crop=f"crop=w='trunc(min(iw,ih*4/3)/2)*2':h=ih:x='(iw-ow)*{factor}':y=0,"
         graph = ("[0:v]split[bg][fg];[bg]scale=270:480:force_original_aspect_ratio=increase,"
                  f"crop=270:480,boxblur=16:2,eq=brightness=-0.24,scale={width}:{height},setsar=1[base];"
                  f"[fg]{crop}scale={width}:{height}:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1[pic];"
                  "[base][pic]overlay=(W-w)/2:(H-h)/2:shortest=1")
-        if has_captions:
+        if has_captions and caption_style == "highlight":
+            (folder/(name+".ass")).write_text(ass_captions(rows,a,b,timed),encoding="utf-8")
+            graph += f",subtitles={name}.ass"
+        elif has_captions and caption_style == "classic":
             graph += f",subtitles={name}.srt:force_style='Fontname=Arial,Fontsize=12,Bold=1,Outline=2,Shadow=0,MarginV=52,MarginL=14,MarginR=14'"
         graph += "[v]"
         audio_args=[]
         if audio is not None:
             audio_args=["-map","0:a:0"]
+            filters=[]
+            if normalize:
+                filters.append("loudnorm=I=-16:TP=-1.5:LRA=11")
             if mode=="visual":
                 fade=min(.1,(b-a)/5)
-                audio_args += ["-af",f"volume=-1dB,afade=t=in:st=0:d={fade:.4f},afade=t=out:st={b-a-fade:.4f}:d={fade:.4f}"]
+                if not normalize: filters.append("volume=-1dB")
+                filters += [f"afade=t=in:st=0:d={fade:.4f}",f"afade=t=out:st={b-a-fade:.4f}:d={fade:.4f}"]
+            if filters: audio_args += ["-af",",".join(filters)]
+            if normalize: audio_args += ["-ar","48000"]
             audio_args += ["-c:a","aac","-b:a","160k" if mode=="visual" else "128k"]
         try:
             run("ffmpeg","-nostdin","-v","error","-ss",str(a),"-i",video,"-t",str(b-a),
@@ -314,7 +344,11 @@ def build(video, out, srt=None, target=30, count=3, transcribe=False, log=print,
             raise
         manifest.append(dict(file=name+".mp4",start=round(a,3),end=round(b,3),
                              opening=title,ranking=ranking,quality=quality,mode=mode,framing=framing,
-                             captions=has_captions,audio=audio is not None))
+                             captions=has_captions,audio=audio is not None, actual_framing=actual_framing,
+                             caption_style=caption_style if has_captions else "none",
+                             caption_timing=("whisper-word" if timed else "estimated-from-srt") if has_captions else None,
+                             normalized=bool(normalize and audio is not None),preset=preset,
+                             **details.get((a,b),{})))
     (folder/"review.json").write_text(json.dumps(manifest,indent=2,ensure_ascii=False),encoding="utf-8")
     log("Complete. Review the clips before sharing.")
     return folder
@@ -329,6 +363,10 @@ if __name__=="__main__":
     p.add_argument("--model",default="base"); p.add_argument("--language")
     p.add_argument("--mode",choices=("speech","visual"),default="speech")
     p.add_argument("--framing",choices=sorted(FRAMINGS),default="full")
+    p.add_argument("--ranker",choices=sorted(RANKERS),default="standard")
+    p.add_argument("--caption-style",choices=sorted(CAPTION_STYLES),default="classic")
+    p.add_argument("--normalize",action="store_true")
+    p.add_argument("--preset",choices=sorted(PRESETS),default="custom")
     try:
         print(build(**vars(p.parse_args())))
     except (ValueError, RuntimeError, OSError) as exc:

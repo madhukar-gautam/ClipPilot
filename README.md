@@ -13,18 +13,20 @@ and a command-line interface.
 | Feature | Speech / Podcast | Music / Visual |
 |---|---|---|
 | Input | Video with dialogue and SRT or optional ASR | Video with music, activity, or no audio |
-| Selection | Transcript relevance, hooks, sentence boundaries | Visual motion and relative audio activity |
-| Captions | Burned-in captions + separate SRT | None; no sung-lyric transcription |
-| Audio | Original track | Original track with brief edge fades; silent input remains silent |
+| Selection | Transcript relevance or optional semantic embeddings, hooks, sentence boundaries | Visual motion and relative audio activity |
+| Captions | Classic or active-word captions + separate SRT | None; no sung-lyric transcription |
+| Audio | Original track; optional loudness normalization | Original track with brief edge fades; optional normalization; silent input remains silent |
 | Output | 720×1280 or 1080×1920 MP4 | 720×1280 or 1080×1920 MP4 |
-| Review | Source timestamps in JSON | Source timestamps in JSON |
+| Review | Source timestamps and ranking points in JSON | Source timestamps in JSON |
 | Optional model | faster-whisper for automatic transcription | No model, account or extra Python package required |
 
 Both modes support full-scene framing with blurred portrait background and
-fixed closer left, center, or right crops. Duration is approximate;
-Music / Visual mode adapts to short recordings and avoids overlap. No face
-tracking, semantic vision model, cloud upload, automatic posting or
-guarantee of virality is provided.
+fixed closer left, center, or right crops. Optional smart framing detects a
+dominant visible face and smoothly follows it in a vertical crop. It is not
+active-speaker diarization; when no dominant face is reliably detected, the
+full scene is preserved. Duration is approximate; Music / Visual mode adapts
+to short recordings and avoids overlap. No semantic vision model, cloud upload,
+automatic posting or guarantee of virality is provided.
 
 ## Architecture at a glance
 
@@ -115,6 +117,30 @@ locally on the CPU. Videos are never sent to a speech API.
 `requirements.txt` is optional for better text ranking; without scikit-learn,
 the engine uses its basic scoring rules.
 
+### Optional v0.4 polish features
+
+Install the additional local ML dependencies if you want semantic ranking and
+smart face framing:
+
+```powershell
+python -m pip install -r requirements-pro.txt
+```
+
+Use the **Semantic** ranking option for speech clips. It downloads a multilingual
+sentence embedding model on first use, then runs on CPU. If the model or
+dependency is unavailable, it falls back to standard ranking and logs that
+decision. The score combines topic relevance, hooks, information density,
+pacing and sentence boundaries; it is not a prediction of views. The **Smart**
+framing option uses a local OpenCV face detector, not speaker recognition.
+With multiple prominent faces or unreliable detection, the full scene is safer.
+
+Active-word captions use Whisper word timing when available; SRT timing is
+estimated within each cue. Choose classic or no burned-in captions if preferred.
+SRT remains available for speech clips even with burned-in captions disabled.
+Audio normalization is optional, targeting -16 LUFS / -1.5 dBTP via FFmpeg's
+single-pass loudnorm filter. Platform presets share the same 1080×1920 H.264
+portrait format; they do not automatically publish or guarantee platform acceptance.
+
 ### 3. Desktop interface
 
 ```powershell
@@ -122,9 +148,9 @@ python desktop.py
 ```
 
 Choose a video, mode, optional captions, target duration, framing and output folder.
-The desktop uses the same engine as the dashboard; it currently uses the default
-720p quality because it does not expose a resolution selector. Use the browser
-dashboard or CLI for 1080p.
+The desktop uses the same engine as the dashboard. Custom defaults to 720p;
+choose a social platform preset for 1080p. The Open output button opens
+the actual generated folder after export.
 
 ### 4. Command line
 
@@ -142,9 +168,16 @@ python clip.py "performance.mp4" --mode visual --target 30 --count 3 --quality 1
 python clip.py "input.mp4" --mode visual --framing close-right --out exports
 ```
 
+```powershell
+# v0.4 polished clip export (install requirements-pro.txt for semantic/smart)
+python clip.py "input.mp4" --transcribe --ranker semantic --framing smart --caption-style highlight --normalize --preset reels
+```
+
 Supported options: `--mode speech|visual`, `--target 5..120`,
-`--count 1..20`, `--quality 720p|1080p`, `--framing full|close-center|close-left|close-right`,
-`--srt`, `--transcribe`, `--model`, `--language`, `--out`.
+`--count 1..20`, `--quality 720p|1080p`, `--framing full|close-center|close-left|close-right|smart`,
+`--srt`, `--transcribe`, `--model`, `--language`, `--out`,
+`--ranker standard|semantic`, `--caption-style classic|highlight|none`,
+`--normalize`, `--preset custom|tiktok|reels|shorts`.
 
 ## Output locations
 
@@ -178,12 +211,14 @@ ClipPilot/
 ├── app.py                 # Local HTTP server, jobs and preview endpoints
 ├── clip.py                # Shared media pipeline and speech selection
 ├── visual.py              # Visual/audio measurements and interval optimization
+├── polish.py              # Semantic ranking, active-word captions and smart framing
 ├── desktop.py             # Tkinter frontend
 ├── web/index.html         # Browser UI, CSS, JavaScript
 ├── example/               # Original synthetic demo and SRT (no private footage)
 ├── tests/                 # Unit tests, synthetic fixtures and integration tests
 ├── docs/                  # Architecture, QA, Git workflow and dependency notes
 ├── requirements.txt       # Optional TF-IDF ranking
+├── requirements-pro.txt   # Optional semantic model and face detection
 ├── requirements-ai.txt    # Optional local Whisper
 ├── requirements-dev.txt   # Test dependencies without Whisper/model downloads
 ├── start-windows.bat
@@ -233,7 +268,7 @@ The repository deliberately contains no user's video or generated personal clip.
 - **No clips visible:** Open the latest `shorts-...` folder under your selected
   output location. The desktop and dashboard have different defaults.
 - **Wrong mode or version:** Stop the old Python process, run from this repository,
-  and check the dashboard header says v0.3.0.
+  and check the dashboard header says v0.4.0-dev.
 
 ## Privacy, limitations and release status
 
