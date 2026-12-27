@@ -7,10 +7,6 @@ It runs on a personal computer, supports speech-based and non-speech footage,
 and provides an optional local browser dashboard, a Tkinter desktop interface,
 and a command-line interface.
 
-**Status:** v0.3.0, private release candidate. ClipPilot is a working project
-name, not a cleared commercial brand. This repository is intended to remain
-private until the software license, name, distribution obligations and release
-criteria are reviewed.
 
 ## Features
 
