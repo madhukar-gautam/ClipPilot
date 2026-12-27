@@ -1,6 +1,8 @@
 # ClipPilot v0.3.0 — codebase guide
 
-This guide explains the actual implementation, not a future architecture proposal.
+This guide documents the v0.3.0 baseline. The v0.4 development branch extends
+this architecture with the optional features described in [v0.4 local acceptance](V04-LOCAL-TEST.md).
+The existing core pipeline and HTTP API are retained.
 It is useful for a Java/Spring Boot engineer reviewing the Python code for the
 first time.
 

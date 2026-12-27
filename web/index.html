@@ -10,7 +10,9 @@
 <div class="field"><label for="mode">Highlight mode</label><select id="mode"><option value="speech">Speech / Podcast (captions)</option><option value="visual">Music / Visual (no captions)</option></select><small id="modehelp">Select moments using spoken words and sentence boundaries.</small></div>
 <div id="speechOptions"><div class="field"><label for="srt">Timed captions (optional)</label><input id="srt" type="file" accept=".srt"><small>Existing SRT captions are faster and work offline.</small></div>
 <label><input id="transcribe" type="checkbox" checked> Generate captions if no SRT is selected</label><small>Requires the optional speech model; first run downloads model files, then recognition runs locally.</small></div><div class="actions" style="margin-top:18px"><button class="secondary" id="demo">Try supplied speech demo</button></div></section>
-<section class="panel"><div class="step">02 / EXPORT</div><h2>Choose your format</h2><div class="row"><div class="field"><label for="target">Approx. seconds</label><input id="target" type="number" min="5" max="120" value="30"></div><div class="field"><label for="count">Maximum clips</label><input id="count" type="number" min="1" max="20" value="3"></div></div><div class="field"><label for="quality">Portrait resolution</label><select id="quality"><option value="720p">720 × 1280 (faster)</option><option value="1080p">1080 × 1920</option></select><small>Vertical output for short-form platforms.</small></div><div class="field"><label for="framing">Framing</label><select id="framing"><option value="full">Full scene · blurred background</option><option value="close-center">Closer view · center</option><option value="close-left">Closer view · left</option><option value="close-right">Closer view · right</option></select><small>Closer framing trims wide footage; full scene is safest for multiple people. No face tracking.</small></div><button id="start">Generate clips →</button><p id="status" role="status">Ready to create</p><pre id="logs" aria-label="Export progress"></pre></section></div>
+<section class="panel"><div class="step">02 / EXPORT</div><h2>Choose your format</h2><div class="row"><div class="field"><label for="target">Approx. seconds</label><input id="target" type="number" min="5" max="120" value="30"></div><div class="field"><label for="count">Maximum clips</label><input id="count" type="number" min="1" max="20" value="3"></div></div><div class="field"><label for="quality">Portrait resolution</label><select id="quality"><option value="720p">720 × 1280 (faster)</option><option value="1080p">1080 × 1920</option></select><small>Vertical output for short-form platforms.</small></div><div class="field"><label for="framing">Framing</label><select id="framing"><option value="full">Full scene · blurred background</option><option value="close-center">Closer view · center</option><option value="close-left">Closer view · left</option><option value="close-right">Closer view · right</option><option value="smart">Smart · dominant face tracking</option></select><small>Closer framing trims wide footage; full scene is safest for multiple people. Smart framing follows a dominant visible face when OpenCV is installed; otherwise uses full scene.</small></div><div class="row"><div class="field"><label for="preset">Platform preset</label><select id="preset"><option value="custom">Custom resolution</option><option value="tiktok">TikTok · 1080 × 1920</option><option value="reels">Instagram Reels · 1080 × 1920</option><option value="shorts">YouTube Shorts · 1080 × 1920</option></select></div><div class="field"><label for="captionStyle">Caption style</label><select id="captionStyle"><option value="highlight">Active-word highlight</option><option value="classic">Classic</option><option value="none">No burned-in captions</option></select></div></div>
+<div class="field"><label for="ranker">Speech highlight ranking</label><select id="ranker"><option value="standard">Standard · transcript analysis</option><option value="semantic">Semantic · local AI embeddings</option></select><small>Semantic mode requires requirements-pro.txt; first run downloads the model. Ranking scores are not virality predictions.</small></div>
+<label><input type="checkbox" id="normalize" checked> Normalize audio loudness</label><small style="margin-bottom:12px">Keeps the original audio; targets consistent playback volume.</small><button id="start">Generate clips →</button><p id="status" role="status">Ready to create</p><pre id="logs" aria-label="Export progress"></pre></section></div>
 <section class="panel results" id="results" hidden><div class="step">03 / REVIEW</div><h2>Your suggested clips</h2><p class="sub">Preview each clip and check audio, timing, captions (when provided) and framing before publishing.</p><div class="cards" id="cards"></div><p><a id="review">Download source timestamps (JSON)</a></p></section>
 <footer>Local processing · No external video uploads · Transcript-based or visual/audio activity ranking, not a guarantee of virality. For local personal or commercial video processing only where you hold the necessary rights.</footer></main>
 <script>
@@ -24,12 +26,14 @@ async function request(path,body=null,method='POST'){
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function say(t,error=false){$('status').textContent=t;$('status').className=error?'error':'';}
-function disable(x){busy=x;['start','demo','video','srt','target','count','quality','transcribe','mode','framing'].forEach(id=>$(id).disabled=x);}
+function disable(x){busy=x;['start','demo','video','srt','target','count','quality','transcribe','mode','framing','preset','captionStyle','ranker','normalize'].forEach(id=>$(id).disabled=x);}
 function updateMode(){
  const visual=$('mode').value==='visual';
  $('speechOptions').hidden=visual;
+ $('ranker').disabled=visual||busy; $('captionStyle').disabled=visual||busy;
  $('modehelp').textContent=visual?'Select visual activity and audio-energy highlights. No Whisper model or SRT needed. Original sound is retained.':'Select moments using spoken words and sentence boundaries.';
 }
+function updatePreset(){const fixed=$('preset').value!=='custom';if(fixed)$('quality').value='1080p';$('quality').disabled=fixed||busy;}
 function render(clips,base){
  const cards=$('cards');cards.replaceChildren();
  clips.forEach((c,i)=>{
@@ -38,6 +42,8 @@ function render(clips,base){
   const h=document.createElement('h3');h.textContent='Clip '+(i+1)+' · '+(c.end-c.start).toFixed(1)+' sec';el.append(h);
   const t=document.createElement('p');t.textContent=c.opening;el.append(t);
   const src=document.createElement('small');src.textContent='Source: '+c.start.toFixed(1)+'–'+c.end.toFixed(1)+'s';el.append(src);
+  if(typeof c.score==="number"){const score=document.createElement("small");score.textContent="Highlight ranking: "+c.score+" points · "+c.reason;el.append(score);}
+  const edit=document.createElement("small");edit.textContent="Framing: "+(c.actual_framing||c.framing)+" · Captions: "+(c.caption_style||"classic")+(c.normalized?" · Audio normalized":"");el.append(edit);
   const link=document.createElement('a');link.textContent='Download MP4';link.href=base+'/'+c.file+'?download=1';link.download=c.file;el.append(link);
   if(c.captions!==false){const s=document.createElement('a');s.textContent=' · SRT';s.href=base+'/'+c.file.replace('.mp4','.srt');el.append(s);}
   cards.append(el);
@@ -58,7 +64,7 @@ async function start(demo){
  say('Copying video locally…');await request(base+'/video',$('video').files[0]);
  if(mode==='speech' && $('srt').files[0])await request(base+'/srt',$('srt').files[0]);
  }
- await request(base+'/start',JSON.stringify({demo,target,count,mode,framing:$('framing').value,quality:$('quality').value,transcribe:$('transcribe').checked}));started=true;say('Processing locally…');
+ await request(base+'/start',JSON.stringify({demo,target,count,mode,framing:$('framing').value,quality:$('quality').value,transcribe:$('transcribe').checked,ranker:$('ranker').value,caption_style:$('captionStyle').value,preset:$('preset').value,normalize:$('normalize').checked}));started=true;say('Processing locally…');
  while(true){
  const st=await request(base,null,'GET');$('logs').textContent=st.logs.join('\n');
  if(st.state==='complete'){say(st.clips.length+' clips ready for review.');render(st.clips,base);break;}
@@ -66,7 +72,7 @@ async function start(demo){
  await sleep(800);
  }
  }catch(e){say(e.message,true);if(created&&!started){try{await request(base+'/cancel');}catch(_){}}}
- finally{disable(false);}
+ finally{disable(false);updateMode();updatePreset();}
 }
-$('start').onclick=()=>start(false);$('demo').onclick=()=>start(true);$('mode').onchange=updateMode;updateMode();
+$('start').onclick=()=>start(false);$('demo').onclick=()=>start(true);$('mode').onchange=updateMode;$('preset').onchange=updatePreset;updateMode();updatePreset();
 </script></html>

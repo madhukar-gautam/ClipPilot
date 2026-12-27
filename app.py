@@ -11,7 +11,7 @@ import threading
 import time
 from urllib.parse import urlsplit
 import webbrowser
-from clip import build, VERSION, FRAMINGS
+from clip import build, VERSION, FRAMINGS, RANKERS, CAPTION_STYLES, PRESETS
 
 ROOT = Path(__file__).resolve().parent
 JOB_ID = re.compile(r"^[a-f0-9]{24}$")
@@ -156,6 +156,10 @@ def make_server(out, port):
                     target=int(params.get("target",30));count=int(params.get("count",3));quality=params.get("quality","720p")
                     mode="speech" if demo else params.get("mode","speech")
                     framing=params.get("framing","full")
+                    ranker=params.get("ranker","standard"); caption_style=params.get("caption_style","classic")
+                    preset=params.get("preset","custom"); normalize=params.get("normalize") is True
+                    if ranker not in RANKERS or caption_style not in CAPTION_STYLES or preset not in PRESETS:
+                        raise ValueError("Choose valid polish options.")
                     if mode not in ("speech","visual") or framing not in FRAMINGS:
                         raise ValueError("Choose a valid clip mode and framing.")
                     if mode=="visual":srt=None
@@ -169,7 +173,7 @@ def make_server(out, port):
                         with lock: job["logs"].append(str(msg)[0:500])
                     def worker():
                         try:
-                            folder=build(video,out,srt=srt,target=target,count=count,transcribe=transcribe,quality=quality,log=log,mode=mode,framing=framing)
+                            folder=build(video,out,srt=srt,target=target,count=count,transcribe=transcribe,quality=quality,log=log,mode=mode,framing=framing,ranker=ranker,caption_style=caption_style,normalize=normalize,preset=preset)
                             clips=json.loads((folder/"review.json").read_text(encoding="utf-8"))
                             with lock: job.update(state="complete",clips=clips,folder=folder)
                         except Exception as exc:

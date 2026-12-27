@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0-dev (local feature branch)
+
+- Optional local multilingual semantic relevance ranking with transparent fallback and review scores.
+- Optional dominant-face portrait tracking with full-scene fallback.
+- Active-word caption style, optional loudness normalization, and 1080p social presets.
+- Desktop and dashboard controls, output-folder shortcut, and expanded tests.
+- Windows acceptance and optional ML model quality evaluation remain pending.
+
+
 ## 0.3.0 — 2026-12-27
 - Music / Visual mode using frame differences and relative audio activity.
 - Silent-video support and adaptive, non-overlapping clip lengths.
